@@ -1,8 +1,8 @@
 """Tests for ApolloClient (synchronous) class"""
 
-import unittest
 import time
-from unittest.mock import patch, MagicMock
+import unittest
+from unittest.mock import MagicMock, patch
 
 from basiconfig.pyapollo.client import ApolloClient
 
@@ -21,19 +21,17 @@ class TestApolloClient(unittest.TestCase):
         # Mock the config server discovery
         mock_response = MagicMock()
         mock_response.status_code = 200
-        mock_response.json.return_value = [
-            {"homepageUrl": "http://localhost:8080"}
-        ]
+        mock_response.json.return_value = [{"homepageUrl": "http://localhost:8080"}]
         mock_get.return_value = mock_response
-        
+
         client = ApolloClient(
             meta_server_address=self.meta_server_address,
             app_id=self.app_id,
             cluster="default",
             env="DEV",
-            namespaces=["application"]
+            namespaces=["application"],
         )
-        
+
         self.assertEqual(client._meta_server_address, self.meta_server_address)
         self.assertEqual(client._app_id, self.app_id)
         self.assertEqual(client._cluster, "default")
@@ -44,20 +42,12 @@ class TestApolloClient(unittest.TestCase):
         # Mock the config server discovery
         mock_response = MagicMock()
         mock_response.status_code = 200
-        mock_response.json.return_value = [
-            {"homepageUrl": "http://localhost:8080"}
-        ]
+        mock_response.json.return_value = [{"homepageUrl": "http://localhost:8080"}]
         mock_get.return_value = mock_response
-        
-        client1 = ApolloClient(
-            meta_server_address=self.meta_server_address,
-            app_id=self.app_id
-        )
-        client2 = ApolloClient(
-            meta_server_address=self.meta_server_address,
-            app_id=self.app_id
-        )
-        
+
+        client1 = ApolloClient(meta_server_address=self.meta_server_address, app_id=self.app_id)
+        client2 = ApolloClient(meta_server_address=self.meta_server_address, app_id=self.app_id)
+
         # Should be the same instance
         self.assertIs(client1, client2)
 
@@ -66,26 +56,18 @@ class TestApolloClient(unittest.TestCase):
         """Test get_value method"""
         mock_response = MagicMock()
         mock_response.status_code = 200
-        mock_response.json.return_value = [
-            {"homepageUrl": "http://localhost:8080"}
-        ]
+        mock_response.json.return_value = [{"homepageUrl": "http://localhost:8080"}]
         mock_get.return_value = mock_response
-        
-        client = ApolloClient(
-            meta_server_address=self.meta_server_address,
-            app_id=self.app_id
-        )
-        
+
+        client = ApolloClient(meta_server_address=self.meta_server_address, app_id=self.app_id)
+
         # Manually set cache for testing
-        client._cache["application"] = {
-            "db.url": "jdbc:mysql://localhost:3306/test",
-            "db.user": "root"
-        }
-        
+        client._cache["application"] = {"db.url": "jdbc:mysql://localhost:3306/test", "db.user": "root"}
+
         # Test get existing value
         value = client.get_value("db.url", namespace="application")
         self.assertEqual(value, "jdbc:mysql://localhost:3306/test")
-        
+
         # Test get non-existing value with default
         value = client.get_value("non-existing", default_val="default", namespace="application")
         self.assertEqual(value, "default")
@@ -95,21 +77,14 @@ class TestApolloClient(unittest.TestCase):
         """Test get_json_value method"""
         mock_response = MagicMock()
         mock_response.status_code = 200
-        mock_response.json.return_value = [
-            {"homepageUrl": "http://localhost:8080"}
-        ]
+        mock_response.json.return_value = [{"homepageUrl": "http://localhost:8080"}]
         mock_get.return_value = mock_response
-        
-        client = ApolloClient(
-            meta_server_address=self.meta_server_address,
-            app_id=self.app_id
-        )
-        
+
+        client = ApolloClient(meta_server_address=self.meta_server_address, app_id=self.app_id)
+
         # Manually set cache with JSON value
-        client._cache["application"] = {
-            "server.config": '{"port": 8080, "host": "localhost"}'
-        }
-        
+        client._cache["application"] = {"server.config": '{"port": 8080, "host": "localhost"}'}
+
         # Test get JSON value
         json_value = client.get_json_value("server.config", namespace="application")
         self.assertIsInstance(json_value, dict)
@@ -121,20 +96,14 @@ class TestApolloClient(unittest.TestCase):
         """Test polling thread start and stop"""
         mock_response = MagicMock()
         mock_response.status_code = 200
-        mock_response.json.return_value = [
-            {"homepageUrl": "http://localhost:8080"}
-        ]
+        mock_response.json.return_value = [{"homepageUrl": "http://localhost:8080"}]
         mock_get.return_value = mock_response
-        
-        client = ApolloClient(
-            meta_server_address=self.meta_server_address,
-            app_id=self.app_id,
-            cycle_time=1
-        )
-        
+
+        client = ApolloClient(meta_server_address=self.meta_server_address, app_id=self.app_id, cycle_time=1)
+
         # Stop polling thread
         client.stop_polling_thread()
-        
+
         # Wait a bit for thread to stop
         time.sleep(0.5)
 
@@ -143,20 +112,15 @@ class TestApolloClient(unittest.TestCase):
         """Test update_cache method"""
         mock_response = MagicMock()
         mock_response.status_code = 200
-        mock_response.json.return_value = [
-            {"homepageUrl": "http://localhost:8080"}
-        ]
+        mock_response.json.return_value = [{"homepageUrl": "http://localhost:8080"}]
         mock_get.return_value = mock_response
-        
-        client = ApolloClient(
-            meta_server_address=self.meta_server_address,
-            app_id=self.app_id
-        )
-        
+
+        client = ApolloClient(meta_server_address=self.meta_server_address, app_id=self.app_id)
+
         # Update cache
         new_config = {"key1": "value1", "key2": "value2"}
         client.update_cache("application", new_config)
-        
+
         # Verify cache was updated
         self.assertEqual(client._cache["application"], new_config)
 
