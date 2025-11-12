@@ -1,19 +1,23 @@
 """Tests for AsyncApolloClient (asynchronous) class"""
 
-import unittest
+import os
+import tempfile
+
+import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from basiconfig.pyapollo.async_client import AsyncApolloClient
 
 
-class TestAsyncApolloClient(unittest.IsolatedAsyncioTestCase):
+class TestAsyncApolloClient:
     """Test cases for asynchronous AsyncApolloClient"""
 
-    def setUp(self):
+    def setup_method(self):
         """Set up test fixtures"""
         self.meta_server_address = "http://localhost:8080"
         self.app_id = "test-app"
 
+    @pytest.mark.asyncio
     @patch("basiconfig.pyapollo.async_client.httpx.AsyncClient")
     async def test_client_initialization_with_parameters(self, mock_client_class):
         """Test AsyncApolloClient initialization with direct parameters"""
@@ -46,10 +50,11 @@ class TestAsyncApolloClient(unittest.IsolatedAsyncioTestCase):
             namespaces=["application"],
         )
 
-        self.assertEqual(client._meta_server_address, self.meta_server_address)
-        self.assertEqual(client._app_id, self.app_id)
-        self.assertEqual(client._cluster, "default")
+        assert client._meta_server_address == self.meta_server_address
+        assert client._app_id == self.app_id
+        assert client._cluster == "default"
 
+    @pytest.mark.asyncio
     @patch("basiconfig.pyapollo.async_client.httpx.AsyncClient")
     async def test_async_context_manager(self, mock_client_class):
         """Test AsyncApolloClient as async context manager"""
@@ -81,12 +86,13 @@ class TestAsyncApolloClient(unittest.IsolatedAsyncioTestCase):
         mock_client.get.side_effect = mock_get
 
         async with AsyncApolloClient(meta_server_address=self.meta_server_address, app_id=self.app_id) as client:
-            self.assertIsNotNone(client)
-            self.assertEqual(client._meta_server_address, self.meta_server_address)
+            assert client is not None
+            assert client._meta_server_address == self.meta_server_address
 
         # Verify session was closed
         mock_client.aclose.assert_called()
 
+    @pytest.mark.asyncio
     @patch("basiconfig.pyapollo.async_client.httpx.AsyncClient")
     async def test_get_value(self, mock_client_class):
         """Test async get_value method"""
@@ -100,12 +106,13 @@ class TestAsyncApolloClient(unittest.IsolatedAsyncioTestCase):
 
         # Test get existing value
         value = await client.get_value("db.url", namespace="application")
-        self.assertEqual(value, "jdbc:mysql://localhost:3306/test")
+        assert value == "jdbc:mysql://localhost:3306/test"
 
         # Test get non-existing value with default
         value = await client.get_value("non-existing", default_val="default", namespace="application")
-        self.assertEqual(value, "default")
+        assert value == "default"
 
+    @pytest.mark.asyncio
     @patch("basiconfig.pyapollo.async_client.httpx.AsyncClient")
     async def test_get_json_value(self, mock_client_class):
         """Test async get_json_value method"""
@@ -119,10 +126,11 @@ class TestAsyncApolloClient(unittest.IsolatedAsyncioTestCase):
 
         # Test get JSON value
         json_value = await client.get_json_value("server.config", namespace="application")
-        self.assertIsInstance(json_value, dict)
-        self.assertEqual(json_value["port"], 8080)
-        self.assertEqual(json_value["host"], "localhost")
+        assert isinstance(json_value, dict)
+        assert json_value["port"] == 8080
+        assert json_value["host"] == "localhost"
 
+    @pytest.mark.asyncio
     @patch("basiconfig.pyapollo.async_client.httpx.AsyncClient")
     async def test_update_cache(self, mock_client_class):
         """Test async update_cache method"""
@@ -136,8 +144,9 @@ class TestAsyncApolloClient(unittest.IsolatedAsyncioTestCase):
         await client.update_cache("application", new_config)
 
         # Verify cache was updated
-        self.assertEqual(client._cache["application"], new_config)
+        assert client._cache["application"] == new_config
 
+    @pytest.mark.asyncio
     @patch("basiconfig.pyapollo.async_client.httpx.AsyncClient")
     async def test_polling_lifecycle(self, mock_client_class):
         """Test async polling start and stop"""
@@ -170,14 +179,12 @@ class TestAsyncApolloClient(unittest.IsolatedAsyncioTestCase):
         await client.stop_polling()
 
         # Verify polling task is None
-        self.assertIsNone(client._polling_task)
+        assert client._polling_task is None
 
+    @pytest.mark.asyncio
     @patch("basiconfig.pyapollo.async_client.httpx.AsyncClient")
     async def test_local_cache_file_operations(self, mock_client_class):
         """Test async local cache file operations"""
-        import os
-        import tempfile
-
         mock_client = AsyncMock()
         mock_client_class.return_value = mock_client
 
@@ -192,12 +199,8 @@ class TestAsyncApolloClient(unittest.IsolatedAsyncioTestCase):
 
             # Verify file was written
             cache_file = os.path.join(tmpdir, f"{self.app_id}_configuration_application.txt")
-            self.assertTrue(os.path.exists(cache_file))
+            assert os.path.exists(cache_file)
 
             # Test get local file cache
             cached_data = await client.get_local_file_cache("application")
-            self.assertEqual(cached_data, data)
-
-
-if __name__ == "__main__":
-    unittest.main()
+            assert cached_data == data

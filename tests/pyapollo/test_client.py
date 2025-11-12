@@ -1,16 +1,17 @@
 """Tests for ApolloClient (synchronous) class"""
 
 import time
-import unittest
+
+import pytest
 from unittest.mock import MagicMock, patch
 
 from basiconfig.pyapollo.client import ApolloClient
 
 
-class TestApolloClient(unittest.TestCase):
+class TestApolloClient:
     """Test cases for synchronous ApolloClient"""
 
-    def setUp(self):
+    def setup_method(self):
         """Set up test fixtures"""
         self.meta_server_address = "http://localhost:8080"
         self.app_id = "test-app"
@@ -32,9 +33,9 @@ class TestApolloClient(unittest.TestCase):
             namespaces=["application"],
         )
 
-        self.assertEqual(client._meta_server_address, self.meta_server_address)
-        self.assertEqual(client._app_id, self.app_id)
-        self.assertEqual(client._cluster, "default")
+        assert client._meta_server_address == self.meta_server_address
+        assert client._app_id == self.app_id
+        assert client._cluster == "default"
 
     @patch("basiconfig.pyapollo.client.requests.get")
     def test_singleton_pattern(self, mock_get):
@@ -49,7 +50,7 @@ class TestApolloClient(unittest.TestCase):
         client2 = ApolloClient(meta_server_address=self.meta_server_address, app_id=self.app_id)
 
         # Should be the same instance
-        self.assertIs(client1, client2)
+        assert client1 is client2
 
     @patch("basiconfig.pyapollo.client.requests.get")
     def test_get_value(self, mock_get):
@@ -66,11 +67,11 @@ class TestApolloClient(unittest.TestCase):
 
         # Test get existing value
         value = client.get_value("db.url", namespace="application")
-        self.assertEqual(value, "jdbc:mysql://localhost:3306/test")
+        assert value == "jdbc:mysql://localhost:3306/test"
 
         # Test get non-existing value with default
         value = client.get_value("non-existing", default_val="default", namespace="application")
-        self.assertEqual(value, "default")
+        assert value == "default"
 
     @patch("basiconfig.pyapollo.client.requests.get")
     def test_get_json_value(self, mock_get):
@@ -87,9 +88,9 @@ class TestApolloClient(unittest.TestCase):
 
         # Test get JSON value
         json_value = client.get_json_value("server.config", namespace="application")
-        self.assertIsInstance(json_value, dict)
-        self.assertEqual(json_value["port"], 8080)
-        self.assertEqual(json_value["host"], "localhost")
+        assert isinstance(json_value, dict)
+        assert json_value["port"] == 8080
+        assert json_value["host"] == "localhost"
 
     @patch("basiconfig.pyapollo.client.requests.get")
     def test_polling_thread_lifecycle(self, mock_get):
@@ -122,8 +123,4 @@ class TestApolloClient(unittest.TestCase):
         client.update_cache("application", new_config)
 
         # Verify cache was updated
-        self.assertEqual(client._cache["application"], new_config)
-
-
-if __name__ == "__main__":
-    unittest.main()
+        assert client._cache["application"] == new_config
